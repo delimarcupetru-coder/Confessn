@@ -70,7 +70,7 @@ function closeOtherShareMenus(current?: HTMLDetailsElement) {
   })
 }
 
-function PublicationShare({ post }: { post: CommunityPost }) {
+function PublicationShare({ post, userId, onChat, onSignIn }: { post: CommunityPost; userId: string | null; onChat: (id: string, project?: ChatProject) => void; onSignIn?: () => void }) {
   const [notice, setNotice] = useState('')
   const [error, setError] = useState('')
   const [shareImage, setShareImage] = useState<{ path: string; file: File } | null>(null)
@@ -156,16 +156,21 @@ function PublicationShare({ post }: { post: CommunityPost }) {
       <a href={facebookUrl} target="_blank" rel="noopener noreferrer">Facebook</a>
       <a href={linkedInUrl} target="_blank" rel="noopener noreferrer">LinkedIn</a>
       <a href={threadsUrl} target="_blank" rel="noopener noreferrer">Threads</a>
+      <button type="button" onClick={() => {
+        const menu = document.querySelector<HTMLDetailsElement>('details.community-share[open]')
+        if (menu) menu.open = false
+        if (userId) onChat(post.author_id, { id: post.id, name: post.title, imageUrl: imageUrl(post.image_path), description: post.description, kind: 'publication' })
+        else onSignIn?.()
+      }}>Chat</button>
       <button type="button" disabled={imagePreparing} onClick={shareImage?.path === post.image_path ? shareForInstagram : () => {
         if (typeof navigator.share !== 'function' || typeof navigator.canShare !== 'function') {
           setError('Image sharing is not available in this browser. Try a supported mobile browser with Instagram installed.')
         } else {
           void prepareImage()
         }
-      }}>{imagePreparing ? 'Preparing image…' : shareImage?.path === post.image_path ? 'Share image to Instagram' : 'Prepare image for Instagram'}</button>
-      <span>Choose Instagram in your device share sheet, if available.</span>
+      }}>{imagePreparing ? 'Preparing Instagram…' : 'Instagram'}</button>
+      <span>Instagram depends on device share-sheet support.</span>
       <a href={emailUrl}>Email</a>
-      <span>Image previews for new posts become available after the next website deployment.</span>
       {notice && <span role="status">{notice}</span>}
       {error && <span role="alert" className="community-inline-error">{error}</span>}
     </div>
@@ -801,7 +806,7 @@ export function CommunityFeed({ userId, version, onChat, onSignIn }: { userId: s
       <div className="community-post-byline"><strong>{post.community_members?.username ?? 'Member'}</strong><time dateTime={post.created_at}>{new Date(post.created_at).toLocaleDateString()}</time></div>
       <div className="community-card-actions">
         {post.kind === 'art' && <PostRating post={post} userId={userId} compact version={ratingVersion} />}
-        <PublicationShare post={post} />
+        <PublicationShare post={post} userId={userId} onChat={onChat} onSignIn={onSignIn} />
         <button type="button" className="community-small-message" title={`Message ${post.author_id === userId ? 'publisher' : `publisher ${post.community_members?.username ?? ''}`}`} aria-label={`Message publisher of ${post.title}`} onClick={() => userId ? onChat(post.author_id, { id: post.id, name: post.title, imageUrl: imageUrl(post.image_path), description: post.description, kind: 'publication' }) : onSignIn()} disabled={post.author_id === userId}><MessageCircle size={15} /> Message</button>
       </div>
       <QuickComment post={post} userId={userId} onSignIn={onSignIn} />
@@ -833,7 +838,7 @@ function PublicationDetails({ post, userId, onClose, onChat, onSignIn, onChanged
     {userId === post.author_id && <button type="button" className="community-edit-button" onClick={() => setEditing(!editing)} disabled={busy}><Pencil size={14} /> Edit post</button>}
     {editing && userId === post.author_id && <PostEditor post={post} userId={userId} onCancel={() => setEditing(false)} onSaved={updated => { onEdited(updated); setEditing(false); setNotice('Post updated.') }} />}
     <SaleControls postId={post.id} authorId={post.author_id} kind={post.kind} onClose={onClose} />
-    <div className="community-detail-actions"><PublicationShare post={post} /><button type="button" disabled={post.author_id === userId} onClick={connect}><MessageCircle size={16} /> Message {post.community_members?.username}</button>{userId && userId !== post.author_id && <><button type="button" disabled={busy} onClick={() => void act(async () => { const result = await supabase.from('community_blocks').upsert({ blocker_id: userId, blocked_id: post.author_id }, { onConflict: 'blocker_id,blocked_id', ignoreDuplicates: true }); fail(result.error); onChanged() })}><ShieldBan size={16} /> Block</button><button type="button" onClick={() => setReport(!report)}><Flag size={16} /> Report</button></>}{userId === post.author_id && <button type="button" disabled={busy} onClick={() => { if (window.confirm('Remove this publication from the public feed?')) void act(async () => { const result = await supabase.from('community_posts').delete().eq('id', post.id); fail(result.error); await supabase.storage.from('community-media').remove([post.image_path]); onChanged() }) }}><Trash2 size={16} /> Unpublish</button>}</div>
+    <div className="community-detail-actions"><PublicationShare post={post} userId={userId} onChat={onChat} onSignIn={onSignIn} /><button type="button" disabled={post.author_id === userId} onClick={connect}><MessageCircle size={16} /> Message {post.community_members?.username}</button>{userId && userId !== post.author_id && <><button type="button" disabled={busy} onClick={() => void act(async () => { const result = await supabase.from('community_blocks').upsert({ blocker_id: userId, blocked_id: post.author_id }, { onConflict: 'blocker_id,blocked_id', ignoreDuplicates: true }); fail(result.error); onChanged() })}><ShieldBan size={16} /> Block</button><button type="button" onClick={() => setReport(!report)}><Flag size={16} /> Report</button></>}{userId === post.author_id && <button type="button" disabled={busy} onClick={() => { if (window.confirm('Remove this publication from the public feed?')) void act(async () => { const result = await supabase.from('community_posts').delete().eq('id', post.id); fail(result.error); await supabase.storage.from('community-media').remove([post.image_path]); onChanged() }) }}><Trash2 size={16} /> Unpublish</button>}</div>
     {report && <form onSubmit={event => { event.preventDefault(); void act(async () => { const result = await supabase.from('community_reports').insert({ reporter_id: userId, target_user_id: post.author_id, post_id: post.id, reason: reason.trim() }); fail(result.error); setReport(false); setNotice('Report sent to administrators.') }) }}><label>Report reason<textarea required minLength={5} maxLength={2000} value={reason} onChange={event => setReason(event.target.value)} /></label><button type="submit" disabled={busy}>Submit report</button></form>}
     {post.kind === 'art' && <PostRating post={post} userId={userId} compact onRated={onRated} />}
     <h3>Comments</h3><div className="community-comments">{comments.map(item => <article key={item.id}><strong>{item.community_members?.username ?? 'Member'}</strong><p>{item.body}</p><time>{dateTime(item.created_at)}</time>{item.author_id === userId && <button type="button" className="community-icon" title="Delete comment" aria-label="Delete comment" onClick={() => void act(async () => { const result = await supabase.from('community_comments').delete().eq('id', item.id); fail(result.error); await load() })}><Trash2 size={14} /></button>}</article>)}</div>
