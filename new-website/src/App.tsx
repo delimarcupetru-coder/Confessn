@@ -1127,7 +1127,16 @@ function App() {
     }
     const { data: listener } = supabase.auth.onAuthStateChange((event, session) => {
       sessionEventReceived = true
-      restoreSession(session?.user ?? null)
+      if (event === 'SIGNED_OUT') {
+        window.setTimeout(() => {
+          void supabase.auth.getSession().then(({ data }) => {
+            if (data.session?.user) restoreSession(data.session.user)
+            else restoreSession(null)
+          }).catch(() => restoreSession(null))
+        }, 750)
+      } else {
+        restoreSession(session?.user ?? null)
+      }
       if (event === 'SIGNED_IN' && (window.location.search.includes('code=') || window.location.hash.includes('access_token'))) {
         setAuthSuccessMessage('Authentication successful!')
         window.setTimeout(() => setAuthSuccessMessage(''), 6000)
@@ -1147,6 +1156,25 @@ function App() {
       listener.subscription.unsubscribe()
     }
   }, [])
+
+  useEffect(() => {
+    if (!isLoggedIn) return
+    let refreshing = false
+    const refreshAuth = () => {
+      if (document.visibilityState !== 'visible' || refreshing) return
+      refreshing = true
+      void supabase.auth.refreshSession().then(({ data, error }) => {
+        if (!error && data.session?.user) return
+      }).finally(() => { refreshing = false })
+    }
+    refreshAuth()
+    window.addEventListener('focus', refreshAuth)
+    document.addEventListener('visibilitychange', refreshAuth)
+    return () => {
+      window.removeEventListener('focus', refreshAuth)
+      document.removeEventListener('visibilitychange', refreshAuth)
+    }
+  }, [isLoggedIn])
 
   useEffect(() => {
     setProfileReady(false)

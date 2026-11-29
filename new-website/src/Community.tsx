@@ -706,7 +706,7 @@ export function Community({ userId, open, onClose, onConnect, initialUser, initi
               }}>{project.imageUrl && <img src={project.imageUrl} alt="" />}<span>{project.name}</span></button>) : <p>No published artwork available.</p>
             )}
           </div>}
-          {pendingProject && <div className="community-pending-project"><strong>Shared project: {pendingProject.name}</strong>{pendingProject.imageUrl && <img src={pendingProject.imageUrl} alt="" />}<small>{[pendingProject.size, pendingProject.style, pendingProject.color].filter(Boolean).join(' · ')}</small><button type="button" onClick={() => setPendingProject(null)}>Remove</button></div>}
+          {pendingProject && <div className="community-pending-project"><strong>Shared project: {pendingProject.name}</strong>{pendingProject.imageUrl && <img src={pendingProject.imageUrl} alt="" />}<small>{[pendingProject.size, pendingProject.style, pendingProject.color].filter(Boolean).join(' · ')}</small><button type="button" disabled={busy || !selected} onClick={() => void run(async () => { await sendProjectShare(pendingProject) })}>Send project</button><button type="button" onClick={() => setPendingProject(null)}>Remove</button></div>}
           {attachmentFile && <div className="community-pending-project"><strong>{attachmentFile.name}</strong><button type="button" onClick={() => setAttachmentFile(null)}>Remove</button></div>}
           <textarea aria-label="Message" placeholder="Write an encrypted message" maxLength={4000} value={draft} onChange={event => setDraft(event.target.value)} onKeyDown={event => {
             if (event.key !== 'Enter' || event.shiftKey || event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) return
