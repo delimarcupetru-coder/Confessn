@@ -26,6 +26,9 @@
 .community-members input[type="search"] { margin: 4px 0 8px; }
 .community-members { display: none; }
 .community-member-search { margin: 12px 0 4px; }
+.community-share-recipient-heading { display: grid; gap: 3px; padding: 8px 0 10px; }
+.community-share-recipient-heading span { color: #607469; font-size: 12px; }
+.community-chat-sharing .community-members { display: block; }
 .community-mobile-back { display: none; }
 .community-mobile-directory-tabs { display: none; }
 .community-group-badge { display: inline-block; margin-left: auto; padding: 2px 6px; border-radius: 4px; background: #dcebe2; color: #254333; font-size: 11px; font-weight: 600; white-space: nowrap; }

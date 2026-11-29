@@ -2416,6 +2416,21 @@ function App() {
     setShowCommunity(true)
   }
 
+  const shareProjectToChat = (project: ProjectRecord) => {
+    setCommunityRecipient(null)
+    setCommunityInitialProject({
+      id: project.id,
+      name: project.name,
+      imageUrl: project.artwork ?? undefined,
+      size: project.size,
+      style: project.style,
+      color: project.color,
+      description: project.notes,
+      kind: 'personal',
+    })
+    setShowCommunity(true)
+  }
+
   const publishSavedProject = async () => {
     if (!authUserId || !publishProject || publishing || !captureRef.current) return
     const publisher = authUserId
@@ -3441,6 +3456,7 @@ function App() {
                   </button>
                   <div className="project-row-actions">
                     <button type="button" className="trash-button community-publish-button" aria-label={`Publish ${project.name}`} title="Publish framed artwork" data-cun-title="Publish artwork" data-cun="Review the framed image and edit the suggested public description before publishing. Private project notes remain private." disabled={!project.artwork || publishing || pendingDownload !== null || !isLoggedIn} onClick={() => { loadProject(project); setPublishProject(project); setPublishTitle(project.name.slice(0, 120)); setPublishDescription(describeProject(project, { frameTypes: frameTypeOptions, materials: materialOptions, matColors: matColorOptions, bottomMatColors: bottomMatColorOptions, bevelColors: bevelColorOptions, stripColors: stripColorOptions, frameSizes: standardFrameSizes, floatingFrameSize: { width: frameWidthInches, height: frameHeightInches } })); setPublishError('') }}><Share2 size={17} /></button>
+                    <button type="button" className="trash-button community-chat-share-button" aria-label={`Share ${project.name} to chat`} title="Share project to chat" data-cun-title={`Share ${project.name} to chat`} data-cun="Open Community and choose a member or group to share this private saved project with." disabled={!project.artwork || !isLoggedIn} onClick={() => shareProjectToChat(project)}><MessageCircle size={17} /></button>
                     <button
                       type="button"
                       className="trash-button project-download-button"

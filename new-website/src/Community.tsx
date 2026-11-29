@@ -447,7 +447,7 @@ export function Community({ userId, open, onClose, onConnect, initialUser, initi
       supabase.from('community_blocks').select('blocked_id').eq('blocker_id', userId),
       supabase.from('community_posts').select('*,community_members:community_members!community_posts_author_id_fkey(username)').eq('kind', 'event').gte('ends_at', startOfWeek(startOfMonth(month), { weekStartsOn: 1 }).toISOString()).lte('starts_at', endOfWeek(endOfMonth(month), { weekStartsOn: 1 }).toISOString()).order('starts_at').limit(1000),
       supabase.rpc('community_is_admin'),
-      supabase.from('community_posts').select('id,title,description,image_path').eq('moderation_status', 'approved').order('created_at', { ascending: false }).limit(100),
+      supabase.from('community_posts').select('id,title,description,image_path').eq('kind', 'art').eq('moderation_status', 'approved').order('created_at', { ascending: false }).limit(100),
     ])
     for (const result of [directory, chats, blocked, planned, published]) fail(result.error)
     if (identity.current !== userId) return
@@ -613,8 +613,9 @@ export function Community({ userId, open, onClose, onConnect, initialUser, initi
     </div>
     {error && <p role="alert" className="community-error">{error} <button type="button" onClick={() => void run(load)}>Retry</button></p>}
     {notice && <p role="status">{notice}</p>}
-    {!userId ? <div className="community-empty"><button type="button" onClick={onConnect}>Sign in</button></div> : tab === 'chat' ? <div className={`community-chat${mobileThreadOpen ? ' mobile-thread-open' : ''} mobile-directory-${mobileDirectory}`} role="tabpanel" aria-label="Chat" data-cun-title="Chat" data-cun="Choose a conversation, write a message, and press Enter or select Send. Use Shift+Enter for a new line. Select your own message to delete it for everyone after confirmation. Groups are text-only; blocking prevents direct and shared-chat access.">
+    {!userId ? <div className="community-empty"><button type="button" onClick={onConnect}>Sign in</button></div> : tab === 'chat' ? <div className={`community-chat${mobileThreadOpen ? ' mobile-thread-open' : ''} mobile-directory-${mobileDirectory}${initialProject ? ' community-chat-sharing' : ''}`} role="tabpanel" aria-label="Chat" data-cun-title="Chat" data-cun="Choose a conversation, write a message, and press Enter or select Send. Use Shift+Enter for a new line. Select your own message to delete it for everyone after confirmation. Groups are text-only; blocking prevents direct and shared-chat access.">
       <aside className="community-directory">
+        {initialProject && <div className="community-share-recipient-heading"><strong>Share: {initialProject.name}</strong><span>Choose a conversation or member</span></div>}
         <button type="button" onClick={() => setGroupOpen(!groupOpen)}><Users size={16} /> New group</button>
         <div className="community-mobile-directory-tabs" role="tablist" aria-label="Chat directory">
           <button type="button" role="tab" aria-selected={mobileDirectory === 'members'} onClick={() => setMobileDirectory('members')}>Members</button>
