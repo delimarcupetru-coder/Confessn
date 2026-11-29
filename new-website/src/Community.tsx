@@ -24,6 +24,7 @@ export type CommunityPost = {
   id: string; author_id: string; kind: 'art' | 'event'; title: string; description: string;
   image_path: string; created_at: string; starts_at: string | null; ends_at: string | null;
   location: string; online_url: string; event_type: string; timezone: string;
+  moderation_status?: 'pending' | 'approved' | 'rejected'; moderation_reason?: string;
   community_members: { username: string } | null
 }
 type Comment = { id: string; author_id: string; body: string; created_at: string; community_members: { username: string } | null }
@@ -289,7 +290,7 @@ function PostEditor({ post, userId, onSaved, onCancel }: { post: CommunityPost; 
           Object.assign(eventFields, { starts_at: begins.toISOString(), ends_at: finishes.toISOString(), timezone: Intl.DateTimeFormat().resolvedOptions().timeZone, event_type: type, location: type === 'studio' ? location.trim() : '', online_url: type === 'studio' ? '' : safeUrl(url) })
         }
         if (image) uploaded = await uploadCommunityImage(image, userId)
-        const result = await supabase.from('community_posts').update({ title: title.trim(), description: description.trim(), image_path: uploaded ?? post.image_path, ...eventFields }).eq('id', post.id).eq('author_id', userId).select('*,community_members:community_members!community_posts_author_id_fkey(username)').single()
+        const result = await supabase.from('community_posts').update({ title: title.trim(), description: description.trim(), image_path: uploaded ?? post.image_path, ...(post.kind === 'art' ? { moderation_status: 'pending', moderation_reason: '' } : {}), ...eventFields }).eq('id', post.id).eq('author_id', userId).select('*,community_members:community_members!community_posts_author_id_fkey(username)').single()
         fail(result.error)
         if (!result.data) throw new Error('The post could not be updated.')
         saved = true
@@ -364,6 +365,7 @@ export function Community({ userId, open, onClose, onConnect, initialUser, initi
   const [reportTarget, setReportTarget] = useState<string | null>(null)
   const [reason, setReason] = useState('')
   const [reports, setReports] = useState<Report[]>([])
+  const [pendingPosts, setPendingPosts] = useState<CommunityPost[]>([])
   const [communityAdmin, setCommunityAdmin] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
@@ -445,7 +447,7 @@ export function Community({ userId, open, onClose, onConnect, initialUser, initi
       supabase.from('community_blocks').select('blocked_id').eq('blocker_id', userId),
       supabase.from('community_posts').select('*,community_members:community_members!community_posts_author_id_fkey(username)').eq('kind', 'event').gte('ends_at', startOfWeek(startOfMonth(month), { weekStartsOn: 1 }).toISOString()).lte('starts_at', endOfWeek(endOfMonth(month), { weekStartsOn: 1 }).toISOString()).order('starts_at').limit(1000),
       supabase.rpc('community_is_admin'),
-      supabase.from('community_posts').select('id,title,description,image_path').order('created_at', { ascending: false }).limit(100),
+      supabase.from('community_posts').select('id,title,description,image_path').eq('moderation_status', 'approved').order('created_at', { ascending: false }).limit(100),
     ])
     for (const result of [directory, chats, blocked, planned, published]) fail(result.error)
     if (identity.current !== userId) return
@@ -723,7 +725,7 @@ export function Community({ userId, open, onClose, onConnect, initialUser, initi
         if (!poster) throw new Error('Choose an event poster.')
         if (eventType !== 'studio' && !safeUrl(onlineUrl)) throw new Error('Enter a valid HTTPS event link.')
         const path = await uploadCommunityImage(poster, userId)
-        const result = await supabase.from('community_posts').insert({ author_id: userId, kind: 'event', title: eventTitle.trim(), description: description.trim(), image_path: path, starts_at: startDate.toISOString(), ends_at: endDate.toISOString(), timezone: Intl.DateTimeFormat().resolvedOptions().timeZone, event_type: eventType, location: eventType === 'studio' ? location.trim() : '', online_url: eventType !== 'studio' ? safeUrl(onlineUrl) : '' })
+        const result = await supabase.from('community_posts').insert({ author_id: userId, kind: 'event', title: eventTitle.trim(), description: description.trim(), image_path: path, starts_at: startDate.toISOString(), ends_at: endDate.toISOString(), timezone: Intl.DateTimeFormat().resolvedOptions().timeZone, event_type: eventType, location: eventType === 'studio' ? location.trim() : '', online_url: eventType !== 'studio' ? safeUrl(onlineUrl) : '', moderation_status: 'approved' })
         if (result.error) { await supabase.storage.from('community-media').remove([path]); fail(result.error) }
         setEventOpen(false); setEventTitle(''); setDescription(''); setPoster(null); setMonth(startDate); setDay(startDate); onPublished(); setNotice('Event published.')
       }) }}>
@@ -736,8 +738,19 @@ export function Community({ userId, open, onClose, onConnect, initialUser, initi
       </form>}
       <h3>{format(day, 'EEEE, MMMM d')}</h3>{!selectedEvents.length && <p>No events scheduled.</p>}<div className="community-agenda">{selectedEvents.map(event => <button type="button" key={event.id} onClick={() => setSelectedEvent(event)}><img src={imageUrl(event.image_path)} alt="" /><span><strong>{event.title}</strong><time>{event.starts_at && dateTime(event.starts_at)}</time><span>{event.community_members?.username}</span></span></button>)}</div>
     </section>}
+    {(isAdmin || communityAdmin) && <details className="community-moderation"><summary onClick={() => void run(async () => {
+      const [reportResult, pendingResult] = await Promise.all([
+        supabase.from('community_reports').select('*').eq('resolved', false).order('created_at'),
+        supabase.from('community_posts').select('*,community_members:community_members!community_posts_author_id_fkey(username)').eq('kind', 'art').eq('moderation_status', 'pending').order('created_at', { ascending: false }),
+      ])
+      fail(reportResult.error); fail(pendingResult.error)
+      setReports(reportResult.data ?? [])
+      setPendingPosts(pendingResult.data as CommunityPost[] ?? [])
+    })}>Moderation queue</summary>
+      {pendingPosts.map(post => <article key={post.id}><img src={imageUrl(post.image_path)} alt={post.title} /><strong>{post.title}</strong><p>{post.description}</p><button type="button" onClick={() => void run(async () => { const result = await supabase.rpc('community_moderate_post', { p_post_id: post.id, p_status: 'approved', p_reason: '' }); fail(result.error); setPendingPosts(current => current.filter(item => item.id !== post.id)); onPublished(); setNotice('Artwork approved.') })}>Approve</button><button type="button" onClick={() => void run(async () => { const reasonText = window.prompt('Reason for rejection:', 'Explicit or inappropriate public artwork')?.trim(); if (!reasonText || reasonText.length < 5) return; const result = await supabase.rpc('community_moderate_post', { p_post_id: post.id, p_status: 'rejected', p_reason: reasonText }); fail(result.error); setPendingPosts(current => current.filter(item => item.id !== post.id)); onPublished(); setNotice('Artwork rejected.') })}>Reject</button></article>)}
+      {reports.map(report => <article key={report.id}><strong>{username(report.target_user_id)}</strong><p>{report.reason}</p>{report.post_id && <button type="button" onClick={() => void run(async () => { const result = await supabase.from('community_posts').delete().eq('id', report.post_id); fail(result.error); onPublished(); setNotice('Reported publication removed.') })}>Remove publication</button>}<button type="button" onClick={() => void run(async () => { const result = await supabase.from('community_reports').update({ resolved: true }).eq('id', report.id); fail(result.error); setReports(current => current.filter(item => item.id !== report.id)) })}>Resolve</button></article>)}
+    </details>}
     {reportTarget && <form className="community-report" data-cun-title="Report user" data-cun="Provide a reason for moderators. Reports are visible only to you and authorized moderators." onSubmit={event => { event.preventDefault(); void run(async () => { const result = await supabase.from('community_reports').insert({ reporter_id: userId, target_user_id: reportTarget, reason: reason.trim() }); fail(result.error); setReportTarget(null); setReason(''); setNotice('Report sent to the administrators.') }) }}><h3>Report user</h3><label>Reason<textarea required minLength={5} maxLength={2000} value={reason} onChange={event => setReason(event.target.value)} /></label><button type="submit" disabled={busy}>Submit report</button><button type="button" onClick={() => setReportTarget(null)}>Cancel</button></form>}
-    {(isAdmin || communityAdmin) && <details className="community-moderation"><summary onClick={() => void run(async () => { const result = await supabase.from('community_reports').select('*').eq('resolved', false).order('created_at'); fail(result.error); setReports(result.data ?? []) })}>Moderation reports</summary>{reports.map(report => <article key={report.id}><strong>{username(report.target_user_id)}</strong><p>{report.reason}</p>{report.post_id && <button type="button" onClick={() => void run(async () => { const result = await supabase.from('community_posts').delete().eq('id', report.post_id); fail(result.error); onPublished(); setNotice('Reported publication removed.') })}>Remove publication</button>}<button type="button" onClick={() => void run(async () => { const result = await supabase.from('community_reports').update({ resolved: true }).eq('id', report.id); fail(result.error); setReports(current => current.filter(item => item.id !== report.id)) })}>Resolve</button></article>)}</details>}
     {selectedEvent && <PublicationDetails post={selectedEvent} userId={userId} onClose={() => setSelectedEvent(null)} onChat={id => { setSelectedEvent(null); setTab('chat'); void run(async () => { const result = await supabase.rpc('community_start_chat', { p_members: [id], p_title: '' }); fail(result.error); setSelected(result.data); await load() }) }} onChanged={() => { onPublished(); void run(load) }} onEdited={updated => { setSelectedEvent(updated); setEvents(current => current.map(item => item.id === updated.id ? updated : item)); onPublished() }} />}
   </div></div>
 }
@@ -754,7 +767,7 @@ export function CommunityFeed({ userId, version, onChat, onSignIn }: { userId: s
     let active = true
     setPosts([])
     if (!new URLSearchParams(window.location.search).has('publication')) setSelected(null)
-    void supabase.from('community_posts').select('*,community_members:community_members!community_posts_author_id_fkey(username)').order('created_at', { ascending: false }).order('id', { ascending: false }).limit(pageSize).then(({ data, error: issue }) => {
+    void supabase.from('community_posts').select('*,community_members:community_members!community_posts_author_id_fkey(username)').eq('moderation_status', 'approved').order('created_at', { ascending: false }).order('id', { ascending: false }).limit(pageSize).then(({ data, error: issue }) => {
       if (!active) return
       if (issue) setError(issue.code === '42P01' || issue.code === 'PGRST205' ? 'Community publishing is not yet available.' : issue.message)
       else { setError(''); setPosts(data as CommunityPost[] ?? []) }
@@ -765,7 +778,7 @@ export function CommunityFeed({ userId, version, onChat, onSignIn }: { userId: s
     const postId = sharedPostId.current
     if (!postId) return
     let active = true
-    void supabase.from('community_posts').select('*,community_members:community_members!community_posts_author_id_fkey(username)').eq('id', postId).maybeSingle().then(({ data, error: issue }) => {
+    void supabase.from('community_posts').select('*,community_members:community_members!community_posts_author_id_fkey(username)').eq('id', postId).eq('moderation_status', 'approved').maybeSingle().then(({ data, error: issue }) => {
       if (!active) return
       if (issue) setError(issue.message)
       else if (data) setSelected(data as CommunityPost)

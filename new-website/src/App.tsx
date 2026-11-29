@@ -2402,11 +2402,11 @@ function App() {
       } finally { window.clearTimeout(timeoutId) }
       if (communityIdentityRef.current !== publisher) throw new Error('Your account changed. Please sign in again.')
       uploadedPath = await uploadCommunityImage(blob, publisher)
-      const { error } = await supabase.from('community_posts').insert({ author_id: publisher, kind: 'art', title: publishTitle.trim(), description: publishDescription.trim(), image_path: uploadedPath })
+      const { error } = await supabase.from('community_posts').insert({ author_id: publisher, kind: 'art', title: publishTitle.trim(), description: publishDescription.trim(), image_path: uploadedPath, moderation_status: 'pending' })
       if (error) throw error
       setPublishProject(null)
       setCommunityVersion(current => current + 1)
-      setSaveMessage('Framed artwork published to the public gallery.')
+      setSaveMessage('Framed artwork submitted for moderator approval.')
     } catch (issue) {
       if (uploadedPath) await supabase.storage.from('community-media').remove([uploadedPath])
       setPublishError(issue instanceof Error ? issue.message : 'Publication failed. Your saved project remains private.')
