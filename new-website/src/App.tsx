@@ -1014,10 +1014,10 @@ function App() {
   const [showDimensionsDialog, setShowDimensionsDialog] = useState(false)
   const [resizeDrag, setResizeDrag] = useState<{ kind: 'frame' | 'mat' | 'bottomMat' | 'strip' | 'bevel' | 'rulerHorizontalTop' | 'rulerHorizontalBottom' | 'rulerVerticalLeft' | 'rulerVerticalRight'; startX?: number; startY?: number; startValue: number } | null>(null)
   const [activeRuler, setActiveRuler] = useState<'horizontal' | 'vertical' | null>(null)
-  const [horizontalRulerTop, setHorizontalRulerTop] = useState(0.25)
-  const [horizontalRulerBottom, setHorizontalRulerBottom] = useState(0.75)
-  const [verticalRulerLeft, setVerticalRulerLeft] = useState(0.25)
-  const [verticalRulerRight, setVerticalRulerRight] = useState(0.75)
+  const [horizontalRulerTop, setHorizontalRulerTop] = useState(0)
+  const [horizontalRulerBottom, setHorizontalRulerBottom] = useState(1)
+  const [verticalRulerLeft, setVerticalRulerLeft] = useState(0)
+  const [verticalRulerRight, setVerticalRulerRight] = useState(1)
   const fileInputRef = useRef<HTMLInputElement | null>(null)
   const captureRef = useRef<HTMLDivElement | null>(null)
   const saveHandleRef = useRef<ExportSelection | null>(null)
@@ -1931,7 +1931,6 @@ function App() {
           const ratio = Math.min(1, Math.max(0, (event.clientY - rect.top) / rect.height))
           const nextTop = Math.min(ratio, horizontalRulerBottom - 0.02)
           setHorizontalRulerTop(nextTop)
-          setArtHeightInches(Math.max(0.1, artHeightInches * (horizontalRulerBottom - nextTop)))
         }
       }
       if (resizeDrag.kind === 'rulerHorizontalBottom') {
@@ -1941,7 +1940,6 @@ function App() {
           const ratio = Math.min(1, Math.max(0, (event.clientY - rect.top) / rect.height))
           const nextBottom = Math.max(ratio, horizontalRulerTop + 0.02)
           setHorizontalRulerBottom(nextBottom)
-          setArtHeightInches(Math.max(0.1, artHeightInches * (nextBottom - horizontalRulerTop)))
         }
       }
       if (resizeDrag.kind === 'rulerVerticalLeft') {
@@ -1951,7 +1949,6 @@ function App() {
           const ratio = Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width))
           const nextLeft = Math.min(ratio, verticalRulerRight - 0.02)
           setVerticalRulerLeft(nextLeft)
-          setArtWidthInches(Math.max(0.1, artWidthInches * (verticalRulerRight - nextLeft)))
         }
       }
       if (resizeDrag.kind === 'rulerVerticalRight') {
@@ -1961,7 +1958,6 @@ function App() {
           const ratio = Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width))
           const nextRight = Math.max(ratio, verticalRulerLeft + 0.02)
           setVerticalRulerRight(nextRight)
-          setArtWidthInches(Math.max(0.1, artWidthInches * (nextRight - verticalRulerLeft)))
         }
       }
     }
@@ -3126,7 +3122,7 @@ function App() {
                     const optionHeight = frameOrientation === 'horizontal' ? size.width : size.height
                     return (
                       <option key={`${size.width}x${size.height}`} value={index}>
-                        Artwork size: {optionWidth.toFixed(2)} in × {optionHeight.toFixed(2)} in
+                        Frame size: {optionWidth.toFixed(2)} in × {optionHeight.toFixed(2)} in
                       </option>
                     )
                   })}
@@ -3186,7 +3182,11 @@ function App() {
                     event.currentTarget.setPointerCapture(event.pointerId)
                     setResizeDrag({ kind: 'rulerHorizontalBottom', startY: event.clientY, startValue: horizontalRulerBottom })
                   }}
-                ><span className="workspace-ruler-pair-label" style={{ top: `${((horizontalRulerTop + horizontalRulerBottom) / 2) * 100}%` }}>{horizontalRulerHeight.toFixed(2)} in</span></div>
+                ></div>
+                <div
+                  className="workspace-ruler-pair-label workspace-ruler-pair-label-horizontal"
+                  style={{ top: `${((horizontalRulerTop + horizontalRulerBottom) / 2) * 100}%` }}
+                >{horizontalRulerHeight.toFixed(2)} in</div>
               </>}
               {isLoggedIn && activeRuler === 'horizontal' && <>
                 <div
@@ -3206,7 +3206,11 @@ function App() {
                     event.currentTarget.setPointerCapture(event.pointerId)
                     setResizeDrag({ kind: 'rulerVerticalRight', startX: event.clientX, startValue: verticalRulerRight })
                   }}
-                ><span className="workspace-ruler-pair-label" style={{ left: `${((verticalRulerLeft + verticalRulerRight) / 2) * 100}%` }}>{verticalRulerWidth.toFixed(2)} in</span></div>
+                ></div>
+                <div
+                  className="workspace-ruler-pair-label workspace-ruler-pair-label-vertical"
+                  style={{ left: `${((verticalRulerLeft + verticalRulerRight) / 2) * 100}%` }}
+                >{verticalRulerWidth.toFixed(2)} in</div>
               </>}
               <div
                 className={selectedFrameType === 'floating' ? 'art-preview art-preview-floating' : 'art-preview'}
