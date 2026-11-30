@@ -988,7 +988,7 @@ function App() {
   const [wallTone, setWallTone] = useState<'white' | 'warm'>('white')
   const [mobileToolsCollapsed, setMobileToolsCollapsed] = useState(false)
   const [frameThickness, setFrameThickness] = useState(10)
-  const [matMargin, setMatMargin] = useState(8)
+  const [matMargin, setMatMargin] = useState(16)
   const [bottomMatMargin, setBottomMatMargin] = useState(12)
   const [stripThickness, setStripThickness] = useState(2)
   const [bevelDepth, setBevelDepth] = useState(3)
