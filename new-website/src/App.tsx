@@ -1825,8 +1825,8 @@ function App() {
     ? frameOrientation === 'horizontal' ? frameWidthInches : frameHeightInches
     : frameOrientation === 'horizontal' ? selectedFrameSize.width : selectedFrameSize.height
   const previewFrameRatio = displayFrameWidthInches / displayFrameHeightInches
-  const horizontalRulerHeight = displayFrameHeightInches * (horizontalRulerBottom - horizontalRulerTop)
-  const verticalRulerWidth = displayFrameWidthInches * (verticalRulerRight - verticalRulerLeft)
+  const horizontalRulerHeight = artHeightInches * (horizontalRulerBottom - horizontalRulerTop)
+  const verticalRulerWidth = artWidthInches * (verticalRulerRight - verticalRulerLeft)
   const previewWidth = Math.min(480, 560 * Math.min(previewFrameRatio, 1))
   const capturePadding = viewportDimensions.width <= 620 ? 8 : 48
   const collapsedStageHeight = Math.min(620, Math.max(0, viewportDimensions.height - 130))
@@ -1929,7 +1929,9 @@ function App() {
         if (element) {
           const rect = element.getBoundingClientRect()
           const ratio = Math.min(1, Math.max(0, (event.clientY - rect.top) / rect.height))
-          setHorizontalRulerTop(Math.min(ratio, horizontalRulerBottom - 0.02))
+          const nextTop = Math.min(ratio, horizontalRulerBottom - 0.02)
+          setHorizontalRulerTop(nextTop)
+          setArtHeightInches(Math.max(0.1, artHeightInches * (horizontalRulerBottom - nextTop)))
         }
       }
       if (resizeDrag.kind === 'rulerHorizontalBottom') {
@@ -1937,7 +1939,9 @@ function App() {
         if (element) {
           const rect = element.getBoundingClientRect()
           const ratio = Math.min(1, Math.max(0, (event.clientY - rect.top) / rect.height))
-          setHorizontalRulerBottom(Math.max(ratio, horizontalRulerTop + 0.02))
+          const nextBottom = Math.max(ratio, horizontalRulerTop + 0.02)
+          setHorizontalRulerBottom(nextBottom)
+          setArtHeightInches(Math.max(0.1, artHeightInches * (nextBottom - horizontalRulerTop)))
         }
       }
       if (resizeDrag.kind === 'rulerVerticalLeft') {
@@ -1945,7 +1949,9 @@ function App() {
         if (element) {
           const rect = element.getBoundingClientRect()
           const ratio = Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width))
-          setVerticalRulerLeft(Math.min(ratio, verticalRulerRight - 0.02))
+          const nextLeft = Math.min(ratio, verticalRulerRight - 0.02)
+          setVerticalRulerLeft(nextLeft)
+          setArtWidthInches(Math.max(0.1, artWidthInches * (verticalRulerRight - nextLeft)))
         }
       }
       if (resizeDrag.kind === 'rulerVerticalRight') {
@@ -1953,7 +1959,9 @@ function App() {
         if (element) {
           const rect = element.getBoundingClientRect()
           const ratio = Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width))
-          setVerticalRulerRight(Math.max(ratio, verticalRulerLeft + 0.02))
+          const nextRight = Math.max(ratio, verticalRulerLeft + 0.02)
+          setVerticalRulerRight(nextRight)
+          setArtWidthInches(Math.max(0.1, artWidthInches * (nextRight - verticalRulerLeft)))
         }
       }
     }
