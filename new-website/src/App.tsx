@@ -1012,7 +1012,10 @@ function App() {
   const selectedFrameSize = standardFrameSizes[standardFrameSizeIndex]
   const [showDimensions, setShowDimensions] = useState(false)
   const [showDimensionsDialog, setShowDimensionsDialog] = useState(false)
-  const [resizeDrag, setResizeDrag] = useState<{ kind: 'frame' | 'mat' | 'bottomMat' | 'strip' | 'bevel'; startY: number; startValue: number } | null>(null)
+  const [resizeDrag, setResizeDrag] = useState<{ kind: 'frame' | 'mat' | 'bottomMat' | 'strip' | 'bevel' | 'rulerHorizontal' | 'rulerVertical'; startX?: number; startY?: number; startValue: number } | null>(null)
+  const [activeRuler, setActiveRuler] = useState<'horizontal' | 'vertical' | null>(null)
+  const [horizontalRulerRatio, setHorizontalRulerRatio] = useState(0.5)
+  const [verticalRulerRatio, setVerticalRulerRatio] = useState(0.5)
   const fileInputRef = useRef<HTMLInputElement | null>(null)
   const captureRef = useRef<HTMLDivElement | null>(null)
   const saveHandleRef = useRef<ExportSelection | null>(null)
@@ -1911,12 +1914,26 @@ function App() {
   useEffect(() => {
     if (!resizeDrag) return
     const handlePointerMove = (event: PointerEvent) => {
-      const nextValue = resizeDrag.startValue - (event.clientY - resizeDrag.startY) / 2
+      const nextValue = resizeDrag.startValue - (event.clientY - (resizeDrag.startY ?? event.clientY)) / 2
       if (resizeDrag.kind === 'frame') setFrameThickness(Math.min(42, Math.max(6, nextValue)))
       if (resizeDrag.kind === 'mat') setMatMargin(Math.min(80, Math.max(0, nextValue)))
       if (resizeDrag.kind === 'bottomMat') setBottomMatMargin(Math.min(80, Math.max(0, nextValue)))
       if (resizeDrag.kind === 'strip') setStripThickness(Math.min(8, Math.max(0, nextValue)))
       if (resizeDrag.kind === 'bevel') setBevelDepth(Math.min(12, Math.max(0, nextValue)))
+      if (resizeDrag.kind === 'rulerHorizontal') {
+        const element = captureRef.current
+        if (element) {
+          const rect = element.getBoundingClientRect()
+          setHorizontalRulerRatio(Math.min(1, Math.max(0, (event.clientY - rect.top) / rect.height)))
+        }
+      }
+      if (resizeDrag.kind === 'rulerVertical') {
+        const element = captureRef.current
+        if (element) {
+          const rect = element.getBoundingClientRect()
+          setVerticalRulerRatio(Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width)))
+        }
+      }
     }
     const stopResize = () => setResizeDrag(null)
     window.addEventListener('pointermove', handlePointerMove)
@@ -3079,13 +3096,18 @@ function App() {
                     const optionHeight = frameOrientation === 'horizontal' ? size.width : size.height
                     return (
                       <option key={`${size.width}x${size.height}`} value={index}>
-                        {optionWidth.toFixed(2)} in × {optionHeight.toFixed(2)} in
+                        Artwork size: {optionWidth.toFixed(2)} in × {optionHeight.toFixed(2)} in
                       </option>
                     )
                   })}
                 </optgroup>
               ))}
             </select>
+
+            {isLoggedIn && <div className="workspace-ruler-actions" data-screenshot-ignore>
+              <button type="button" className={activeRuler === 'horizontal' ? 'menu-action active' : 'menu-action'} aria-label="Show horizontal ruler" title="Adjust horizontal ruler up and down" onClick={() => setActiveRuler(activeRuler === 'horizontal' ? null : 'horizontal')}><span aria-hidden="true">↔</span> Horizontal ruler</button>
+              <button type="button" className={activeRuler === 'vertical' ? 'menu-action active' : 'menu-action'} aria-label="Show vertical ruler" title="Adjust vertical ruler left and right" onClick={() => setActiveRuler(activeRuler === 'vertical' ? null : 'vertical')}><span aria-hidden="true">↕</span> Vertical ruler</button>
+            </div>}
 
             <button type="button" className="gallery-center-button workspace-upload-action" data-cun-title="Replace artwork" data-cun="Choose another image from your device. Your frame and mat selections stay in place." onClick={openArtworkPicker}>
               {artwork ? ui.replaceArtwork : t.uploadTitle}
@@ -3107,6 +3129,26 @@ function App() {
             onTouchEnd={handlePinchEnd}
             onTouchCancel={handlePinchEnd}
           >
+            {isLoggedIn && activeRuler === 'horizontal' && <div
+              className="workspace-ruler workspace-ruler-horizontal"
+              style={{ top: `${horizontalRulerRatio * 100}%` }}
+              onPointerDown={(event) => {
+                event.preventDefault()
+                event.currentTarget.setPointerCapture(event.pointerId)
+                setResizeDrag({ kind: 'rulerHorizontal', startY: event.clientY, startValue: horizontalRulerRatio })
+              }}
+              title={`${displayFrameWidthInches.toFixed(2)} in horizontal ruler`}
+            ><span>{displayFrameWidthInches.toFixed(2)} in</span></div>}
+            {isLoggedIn && activeRuler === 'vertical' && <div
+              className="workspace-ruler workspace-ruler-vertical"
+              style={{ left: `${verticalRulerRatio * 100}%` }}
+              onPointerDown={(event) => {
+                event.preventDefault()
+                event.currentTarget.setPointerCapture(event.pointerId)
+                setResizeDrag({ kind: 'rulerVertical', startX: event.clientX, startValue: verticalRulerRatio })
+              }}
+              title={`${displayFrameHeightInches.toFixed(2)} in vertical ruler`}
+            ><span>{displayFrameHeightInches.toFixed(2)} in</span></div>}
             <div
               className={showDimensions ? 'workspace-art-stack dimensions-visible' : 'workspace-art-stack'}
               style={{ width: `min(100%, ${renderedPreviewWidth + capturePadding + dimensionSideWidth}px)` }}

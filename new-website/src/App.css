@@ -839,6 +839,78 @@
   cursor: not-allowed;
 }
 
+.workspace-ruler-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  width: 100%;
+  margin: 6px 0;
+}
+
+.workspace-ruler-actions .menu-action {
+  min-width: 0;
+  min-height: 40px;
+  padding: 5px 6px;
+  font-size: 12px;
+}
+
+.art-capture-area {
+  position: relative;
+}
+
+.workspace-ruler {
+  position: absolute;
+  z-index: 20;
+  pointer-events: auto;
+  cursor: grab;
+  color: #1d70a5;
+  background: rgba(125, 211, 252, 0.08);
+  touch-action: none;
+}
+
+.workspace-ruler:active {
+  cursor: grabbing;
+}
+
+.workspace-ruler span {
+  position: absolute;
+  border: 1px solid #1d70a5;
+  background: rgba(255, 255, 255, 0.92);
+  color: #1d70a5;
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+  padding: 3px 5px;
+}
+
+.workspace-ruler-horizontal {
+  left: 0;
+  right: 0;
+  height: 2px;
+  border-top: 2px solid #1d70a5;
+  transform: translateY(-1px);
+}
+
+.workspace-ruler-horizontal span {
+  left: 50%;
+  top: -18px;
+  transform: translateX(-50%);
+}
+
+.workspace-ruler-vertical {
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  border-left: 2px solid #1d70a5;
+  transform: translateX(-1px);
+}
+
+.workspace-ruler-vertical span {
+  left: -36px;
+  top: 50%;
+  transform: translateY(-50%) rotate(-90deg);
+}
+
 .resize-handle {
   position: absolute;
   z-index: 4;
