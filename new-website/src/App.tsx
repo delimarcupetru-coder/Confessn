@@ -1012,10 +1012,12 @@ function App() {
   const selectedFrameSize = standardFrameSizes[standardFrameSizeIndex]
   const [showDimensions, setShowDimensions] = useState(false)
   const [showDimensionsDialog, setShowDimensionsDialog] = useState(false)
-  const [resizeDrag, setResizeDrag] = useState<{ kind: 'frame' | 'mat' | 'bottomMat' | 'strip' | 'bevel' | 'rulerHorizontal' | 'rulerVertical'; startX?: number; startY?: number; startValue: number } | null>(null)
+  const [resizeDrag, setResizeDrag] = useState<{ kind: 'frame' | 'mat' | 'bottomMat' | 'strip' | 'bevel' | 'rulerHorizontalTop' | 'rulerHorizontalBottom' | 'rulerVerticalLeft' | 'rulerVerticalRight'; startX?: number; startY?: number; startValue: number } | null>(null)
   const [activeRuler, setActiveRuler] = useState<'horizontal' | 'vertical' | null>(null)
-  const [horizontalRulerRatio, setHorizontalRulerRatio] = useState(0.5)
-  const [verticalRulerRatio, setVerticalRulerRatio] = useState(0.5)
+  const [horizontalRulerTop, setHorizontalRulerTop] = useState(0.25)
+  const [horizontalRulerBottom, setHorizontalRulerBottom] = useState(0.75)
+  const [verticalRulerLeft, setVerticalRulerLeft] = useState(0.25)
+  const [verticalRulerRight, setVerticalRulerRight] = useState(0.75)
   const fileInputRef = useRef<HTMLInputElement | null>(null)
   const captureRef = useRef<HTMLDivElement | null>(null)
   const saveHandleRef = useRef<ExportSelection | null>(null)
@@ -1823,6 +1825,8 @@ function App() {
     ? frameOrientation === 'horizontal' ? frameWidthInches : frameHeightInches
     : frameOrientation === 'horizontal' ? selectedFrameSize.width : selectedFrameSize.height
   const previewFrameRatio = displayFrameWidthInches / displayFrameHeightInches
+  const horizontalRulerHeight = displayFrameHeightInches * (horizontalRulerBottom - horizontalRulerTop)
+  const verticalRulerWidth = displayFrameWidthInches * (verticalRulerRight - verticalRulerLeft)
   const previewWidth = Math.min(480, 560 * Math.min(previewFrameRatio, 1))
   const capturePadding = viewportDimensions.width <= 620 ? 8 : 48
   const collapsedStageHeight = Math.min(620, Math.max(0, viewportDimensions.height - 130))
@@ -1920,18 +1924,36 @@ function App() {
       if (resizeDrag.kind === 'bottomMat') setBottomMatMargin(Math.min(80, Math.max(0, nextValue)))
       if (resizeDrag.kind === 'strip') setStripThickness(Math.min(8, Math.max(0, nextValue)))
       if (resizeDrag.kind === 'bevel') setBevelDepth(Math.min(12, Math.max(0, nextValue)))
-      if (resizeDrag.kind === 'rulerHorizontal') {
+      if (resizeDrag.kind === 'rulerHorizontalTop') {
         const element = captureRef.current
         if (element) {
           const rect = element.getBoundingClientRect()
-          setHorizontalRulerRatio(Math.min(1, Math.max(0, (event.clientY - rect.top) / rect.height)))
+          const ratio = Math.min(1, Math.max(0, (event.clientY - rect.top) / rect.height))
+          setHorizontalRulerTop(Math.min(ratio, horizontalRulerBottom - 0.02))
         }
       }
-      if (resizeDrag.kind === 'rulerVertical') {
+      if (resizeDrag.kind === 'rulerHorizontalBottom') {
         const element = captureRef.current
         if (element) {
           const rect = element.getBoundingClientRect()
-          setVerticalRulerRatio(Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width)))
+          const ratio = Math.min(1, Math.max(0, (event.clientY - rect.top) / rect.height))
+          setHorizontalRulerBottom(Math.max(ratio, horizontalRulerTop + 0.02))
+        }
+      }
+      if (resizeDrag.kind === 'rulerVerticalLeft') {
+        const element = captureRef.current
+        if (element) {
+          const rect = element.getBoundingClientRect()
+          const ratio = Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width))
+          setVerticalRulerLeft(Math.min(ratio, verticalRulerRight - 0.02))
+        }
+      }
+      if (resizeDrag.kind === 'rulerVerticalRight') {
+        const element = captureRef.current
+        if (element) {
+          const rect = element.getBoundingClientRect()
+          const ratio = Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width))
+          setVerticalRulerRight(Math.max(ratio, verticalRulerLeft + 0.02))
         }
       }
     }
@@ -3105,8 +3127,8 @@ function App() {
             </select>
 
             {isLoggedIn && <div className="workspace-ruler-actions" data-screenshot-ignore>
-              <button type="button" className={activeRuler === 'horizontal' ? 'menu-action active' : 'menu-action'} aria-label="Show horizontal ruler" title="Adjust horizontal ruler up and down" onClick={() => setActiveRuler(activeRuler === 'horizontal' ? null : 'horizontal')}><span aria-hidden="true">↔</span> Horizontal ruler</button>
-              <button type="button" className={activeRuler === 'vertical' ? 'menu-action active' : 'menu-action'} aria-label="Show vertical ruler" title="Adjust vertical ruler left and right" onClick={() => setActiveRuler(activeRuler === 'vertical' ? null : 'vertical')}><span aria-hidden="true">↕</span> Vertical ruler</button>
+              <button type="button" aria-pressed={activeRuler === 'vertical'} className={activeRuler === 'vertical' ? 'menu-action active' : 'menu-action'} aria-label="Toggle horizontal ruler" title="Toggle adjustable top and bottom lines" onClick={() => setActiveRuler(activeRuler === 'vertical' ? null : 'vertical')}><span aria-hidden="true">↕</span> Horizontal ruler</button>
+              <button type="button" aria-pressed={activeRuler === 'horizontal'} className={activeRuler === 'horizontal' ? 'menu-action active' : 'menu-action'} aria-label="Toggle vertical ruler" title="Toggle adjustable left and right lines" onClick={() => setActiveRuler(activeRuler === 'horizontal' ? null : 'horizontal')}><span aria-hidden="true">↔</span> Vertical ruler</button>
             </div>}
 
             <button type="button" className="gallery-center-button workspace-upload-action" data-cun-title="Replace artwork" data-cun="Choose another image from your device. Your frame and mat selections stay in place." onClick={openArtworkPicker}>
@@ -3129,26 +3151,6 @@ function App() {
             onTouchEnd={handlePinchEnd}
             onTouchCancel={handlePinchEnd}
           >
-            {isLoggedIn && activeRuler === 'horizontal' && <div
-              className="workspace-ruler workspace-ruler-horizontal"
-              style={{ top: `${horizontalRulerRatio * 100}%` }}
-              onPointerDown={(event) => {
-                event.preventDefault()
-                event.currentTarget.setPointerCapture(event.pointerId)
-                setResizeDrag({ kind: 'rulerHorizontal', startY: event.clientY, startValue: horizontalRulerRatio })
-              }}
-              title={`${displayFrameWidthInches.toFixed(2)} in horizontal ruler`}
-            ><span>{displayFrameWidthInches.toFixed(2)} in</span></div>}
-            {isLoggedIn && activeRuler === 'vertical' && <div
-              className="workspace-ruler workspace-ruler-vertical"
-              style={{ left: `${verticalRulerRatio * 100}%` }}
-              onPointerDown={(event) => {
-                event.preventDefault()
-                event.currentTarget.setPointerCapture(event.pointerId)
-                setResizeDrag({ kind: 'rulerVertical', startX: event.clientX, startValue: verticalRulerRatio })
-              }}
-              title={`${displayFrameHeightInches.toFixed(2)} in vertical ruler`}
-            ><span>{displayFrameHeightInches.toFixed(2)} in</span></div>}
             <div
               className={showDimensions ? 'workspace-art-stack dimensions-visible' : 'workspace-art-stack'}
               style={{ width: `min(100%, ${renderedPreviewWidth + capturePadding + dimensionSideWidth}px)` }}
@@ -3158,6 +3160,46 @@ function App() {
               className="art-capture-area"
               style={{ width: '100%', aspectRatio: previewFrameRatio }}
             >
+              {isLoggedIn && activeRuler === 'vertical' && <>
+                <div
+                  className="workspace-ruler workspace-ruler-horizontal"
+                  style={{ top: `${horizontalRulerTop * 100}%` }}
+                  onPointerDown={(event) => {
+                    event.preventDefault()
+                    event.currentTarget.setPointerCapture(event.pointerId)
+                    setResizeDrag({ kind: 'rulerHorizontalTop', startY: event.clientY, startValue: horizontalRulerTop })
+                  }}
+                ><span>{horizontalRulerHeight.toFixed(2)} in</span></div>
+                <div
+                  className="workspace-ruler workspace-ruler-horizontal"
+                  style={{ top: `${horizontalRulerBottom * 100}%` }}
+                  onPointerDown={(event) => {
+                    event.preventDefault()
+                    event.currentTarget.setPointerCapture(event.pointerId)
+                    setResizeDrag({ kind: 'rulerHorizontalBottom', startY: event.clientY, startValue: horizontalRulerBottom })
+                  }}
+                ><span>{horizontalRulerHeight.toFixed(2)} in</span></div>
+              </>}
+              {isLoggedIn && activeRuler === 'horizontal' && <>
+                <div
+                  className="workspace-ruler workspace-ruler-vertical"
+                  style={{ left: `${verticalRulerLeft * 100}%` }}
+                  onPointerDown={(event) => {
+                    event.preventDefault()
+                    event.currentTarget.setPointerCapture(event.pointerId)
+                    setResizeDrag({ kind: 'rulerVerticalLeft', startX: event.clientX, startValue: verticalRulerLeft })
+                  }}
+                ><span>{verticalRulerWidth.toFixed(2)} in</span></div>
+                <div
+                  className="workspace-ruler workspace-ruler-vertical"
+                  style={{ left: `${verticalRulerRight * 100}%` }}
+                  onPointerDown={(event) => {
+                    event.preventDefault()
+                    event.currentTarget.setPointerCapture(event.pointerId)
+                    setResizeDrag({ kind: 'rulerVerticalRight', startX: event.clientX, startValue: verticalRulerRight })
+                  }}
+                ><span>{verticalRulerWidth.toFixed(2)} in</span></div>
+              </>}
               <div
                 className={selectedFrameType === 'floating' ? 'art-preview art-preview-floating' : 'art-preview'}
                 style={{
