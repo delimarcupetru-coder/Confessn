@@ -927,6 +927,18 @@
   pointer-events: none;
 }
 
+.workspace-ruler-pair-label-horizontal {
+  width: 58px;
+  text-align: center;
+  margin-top: 0;
+}
+
+.workspace-ruler-pair-label-vertical {
+  width: 58px;
+  text-align: center;
+  transform: translate(-50%, -50%) rotate(-90deg);
+}
+
 .resize-handle {
   position: absolute;
   z-index: 4;
