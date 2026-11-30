@@ -1200,9 +1200,7 @@ function App() {
             setAccount(fallbackAccount)
             setAccountUserId(authUserId)
           }
-          setSaveMessage(browserAccountRead
-            ? 'Account sync is unavailable. Projects saved now stay in this browser only; cloud projects may not be visible until sync returns.'
-            : 'Account sync and browser project storage are unavailable. Your projects have not been changed.')
+          if (!browserAccountRead) setSaveMessage('Browser project storage is unavailable.')
         }
       }
     })()
@@ -2099,9 +2097,7 @@ function App() {
     if (authenticatedUserRef.current?.id !== authUserId) return
     setAccount(() => nextAccount)
     setShowSaveDialog(false)
-    setSaveMessage(profileReady
-      ? `Saved in this browser: ${safeFileName}`
-      : `Saved in this browser only: ${safeFileName}. Account sync is unavailable.`)
+    setSaveMessage(`Saved in this browser: ${safeFileName}`)
     if (filePromise) {
       const handle = await filePromise
       if (handle !== undefined) beginProjectDownload(nextProject, handle)
@@ -3095,9 +3091,6 @@ function App() {
               {artwork ? ui.replaceArtwork : t.uploadTitle}
             </button>
             {uploadMessage && <span className="upload-message" role="alert">{uploadMessage}</span>}
-            <div className="workspace-scale" aria-label="Frame size">
-              {displayFrameWidthInches.toFixed(2)} in × {displayFrameHeightInches.toFixed(2)} in
-            </div>
             <div className="workspace-save-area">
               {saveMessage && <span className="save-message">{saveMessage}</span>}
               {downloadMessage && <span className="save-message" role="status">{downloadMessage}</span>}
@@ -3380,7 +3373,6 @@ function App() {
             <button type="button" className="menu-action" data-cun-title="Rename folder" data-cun="Rename the currently selected project folder." onClick={renameActiveFolder} disabled={account.activeFolderId === 'all'}>Rename</button>
             <button type="button" className="menu-action" data-cun-title="Delete folder" data-cun="Delete the selected folder." onClick={deleteActiveFolder} disabled={account.activeFolderId === 'all'}>Delete</button>
           </div>
-          {isLoggedIn && !profileReady && <p role="status">Account sync is unavailable. Only projects saved in this browser are shown; cloud projects may not be visible.</p>}
           {activeFolderProjects.length === 0 ? (
             <p>{isLoggedIn && !profileReady ? 'No projects found in this browser.' : t.noProjects}</p>
           ) : (
@@ -3750,7 +3742,6 @@ function App() {
               <h4>{t.save}</h4>
               <button type="button" onClick={() => setShowSaveDialog(false)}>×</button>
             </div>
-            {!profileReady && <p className="dialog-hint" role="status">Account sync is unavailable. This project will be saved in this browser only; cloud projects may not be visible until sync returns.</p>}
             <div className="field-group">
               <label htmlFor="project-file-name">{ui.fileName}</label>
               <input
