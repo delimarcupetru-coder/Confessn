@@ -911,6 +911,19 @@
   transform: translateY(-50%) rotate(-90deg);
 }
 
+.workspace-ruler-pair-label {
+  position: absolute;
+  z-index: 21;
+  border: 1px solid #1d70a5;
+  background: rgba(255, 255, 255, 0.94);
+  color: #1d70a5;
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+  padding: 3px 5px;
+  pointer-events: none;
+}
+
 .resize-handle {
   position: absolute;
   z-index: 4;

@@ -3127,8 +3127,8 @@ function App() {
             </select>
 
             {isLoggedIn && <div className="workspace-ruler-actions" data-screenshot-ignore>
-              <button type="button" aria-pressed={activeRuler === 'vertical'} className={activeRuler === 'vertical' ? 'menu-action active' : 'menu-action'} aria-label="Toggle horizontal ruler" title="Toggle adjustable top and bottom lines" onClick={() => setActiveRuler(activeRuler === 'vertical' ? null : 'vertical')}><span aria-hidden="true">↕</span> Horizontal ruler</button>
-              <button type="button" aria-pressed={activeRuler === 'horizontal'} className={activeRuler === 'horizontal' ? 'menu-action active' : 'menu-action'} aria-label="Toggle vertical ruler" title="Toggle adjustable left and right lines" onClick={() => setActiveRuler(activeRuler === 'horizontal' ? null : 'horizontal')}><span aria-hidden="true">↔</span> Vertical ruler</button>
+              <button type="button" aria-pressed={activeRuler === 'vertical'} className={activeRuler === 'vertical' ? 'menu-action active' : 'menu-action'} aria-label="Toggle vertical ruler" title="Toggle adjustable top and bottom lines" onClick={() => setActiveRuler(activeRuler === 'vertical' ? null : 'vertical')}><span aria-hidden="true">↕</span> Vertical ruler</button>
+              <button type="button" aria-pressed={activeRuler === 'horizontal'} className={activeRuler === 'horizontal' ? 'menu-action active' : 'menu-action'} aria-label="Toggle horizontal ruler" title="Toggle adjustable left and right lines" onClick={() => setActiveRuler(activeRuler === 'horizontal' ? null : 'horizontal')}><span aria-hidden="true">↔</span> Horizontal ruler</button>
             </div>}
 
             <button type="button" className="gallery-center-button workspace-upload-action" data-cun-title="Replace artwork" data-cun="Choose another image from your device. Your frame and mat selections stay in place." onClick={openArtworkPicker}>
@@ -3169,7 +3169,7 @@ function App() {
                     event.currentTarget.setPointerCapture(event.pointerId)
                     setResizeDrag({ kind: 'rulerHorizontalTop', startY: event.clientY, startValue: horizontalRulerTop })
                   }}
-                ><span>{horizontalRulerHeight.toFixed(2)} in</span></div>
+                ><span aria-hidden="true"></span></div>
                 <div
                   className="workspace-ruler workspace-ruler-horizontal"
                   style={{ top: `${horizontalRulerBottom * 100}%` }}
@@ -3178,7 +3178,7 @@ function App() {
                     event.currentTarget.setPointerCapture(event.pointerId)
                     setResizeDrag({ kind: 'rulerHorizontalBottom', startY: event.clientY, startValue: horizontalRulerBottom })
                   }}
-                ><span>{horizontalRulerHeight.toFixed(2)} in</span></div>
+                ><span className="workspace-ruler-pair-label" style={{ top: `${((horizontalRulerTop + horizontalRulerBottom) / 2) * 100}%` }}>{horizontalRulerHeight.toFixed(2)} in</span></div>
               </>}
               {isLoggedIn && activeRuler === 'horizontal' && <>
                 <div
@@ -3189,7 +3189,7 @@ function App() {
                     event.currentTarget.setPointerCapture(event.pointerId)
                     setResizeDrag({ kind: 'rulerVerticalLeft', startX: event.clientX, startValue: verticalRulerLeft })
                   }}
-                ><span>{verticalRulerWidth.toFixed(2)} in</span></div>
+                ><span aria-hidden="true"></span></div>
                 <div
                   className="workspace-ruler workspace-ruler-vertical"
                   style={{ left: `${verticalRulerRight * 100}%` }}
@@ -3198,7 +3198,7 @@ function App() {
                     event.currentTarget.setPointerCapture(event.pointerId)
                     setResizeDrag({ kind: 'rulerVerticalRight', startX: event.clientX, startValue: verticalRulerRight })
                   }}
-                ><span>{verticalRulerWidth.toFixed(2)} in</span></div>
+                ><span className="workspace-ruler-pair-label" style={{ left: `${((verticalRulerLeft + verticalRulerRight) / 2) * 100}%` }}>{verticalRulerWidth.toFixed(2)} in</span></div>
               </>}
               <div
                 className={selectedFrameType === 'floating' ? 'art-preview art-preview-floating' : 'art-preview'}
