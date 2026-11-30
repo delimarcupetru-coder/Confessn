@@ -3111,11 +3111,6 @@ function App() {
               className={showDimensions ? 'workspace-art-stack dimensions-visible' : 'workspace-art-stack'}
               style={{ width: `min(100%, ${renderedPreviewWidth + capturePadding + dimensionSideWidth}px)` }}
             >
-              {showDimensions && (
-                <div className="workspace-dimension-label dimension-width">
-                  Width {artWidthInches.toFixed(1)} in · {dimensionsConfirmed ? 'Measured' : 'Estimate'}
-                </div>
-              )}
             <div
               ref={captureRef}
               className="art-capture-area"
@@ -3268,11 +3263,6 @@ function App() {
                 </div>}
               </div>
             </div>
-              {showDimensions && (
-                <div className="workspace-dimension-label dimension-height">
-                  Height {artHeightInches.toFixed(1)} in
-                </div>
-              )}
             </div>
             <div className="workspace-adjust-tools" data-screenshot-ignore>
               <button
