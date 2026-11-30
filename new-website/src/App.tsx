@@ -12,6 +12,7 @@ import { describeProject } from './project-description'
 import { captureProject } from './capture-project'
 import { readStoredAccount, readStoredRecord, writeStoredAccount, writeStoredRecord } from './account-storage'
 import { profileEmailChanged, profileFormIdentity } from './profile-identity'
+import christmasTreeArtwork from './assets/christmas-tree.jpg'
 import './App.css'
 
 type Language = 'en' | 'fr' | 'zh' | 'de' | 'it' | 'es' | 'ja' | 'ro' | 'ru'
@@ -797,7 +798,7 @@ const stripColorOptions: ColorOption[] = [
   ...colorOptions,
 ]
 
-const galleryItems = [
+export const galleryItems = [
   {
     title: 'Monochrome Morning',
     image:
@@ -920,7 +921,7 @@ function App() {
   const [selectedBottomMatColor, setSelectedBottomMatColor] = useState(bottomMatColorOptions.find((color) => color.id === 'white')!)
   const [selectedStripColor, setSelectedStripColor] = useState(stripColorOptions.find((color) => color.id === 'black')!)
   const [stripEnabled, setStripEnabled] = useState(true)
-  const [artwork, setArtwork] = useState<string | null>(galleryItems.find((item) => item.title === 'Golden Hour Pumpkins')!.image)
+  const [artwork, setArtwork] = useState<string | null>(christmasTreeArtwork)
   const [artworkRatio, setArtworkRatio] = useState(4 / 5)
   const [frameOrientation, setFrameOrientation] = useState<'vertical' | 'horizontal'>('vertical')
   const [uploadMessage, setUploadMessage] = useState('')
@@ -1108,7 +1109,7 @@ function App() {
         setShowAccountDialog(false)
       }
       if (authenticatedUserRef.current && authenticatedUserRef.current.id !== user?.id) {
-        setArtwork(galleryItems.find((item) => item.title === 'Golden Hour Pumpkins')!.image)
+        setArtwork(christmasTreeArtwork)
         setProjectNotes('')
         setSelectedProjectId(null)
         setShowSaveDialog(false)
