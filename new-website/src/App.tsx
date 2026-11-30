@@ -913,7 +913,7 @@ function App() {
   const [bottomMatEnabled, setBottomMatEnabled] = useState(true)
   const [bottomMatBevelEnabled, setBottomMatBevelEnabled] = useState(true)
   const [selectedBottomMatBevelColor, setSelectedBottomMatBevelColor] = useState(bevelColorOptions[0])
-  const [selectedStyle, setSelectedStyle] = useState('blackwood')
+  const [selectedStyle, setSelectedStyle] = useState('engraved-maple')
   const [selectedFrameType, setSelectedFrameType] = useState('modern')
   const [selectedSize, setSelectedSize] = useState('standard')
   const [selectedColor, setSelectedColor] = useState(colorOptions[1])
