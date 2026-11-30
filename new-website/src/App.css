@@ -886,7 +886,7 @@
 .workspace-ruler-horizontal {
   left: 0;
   right: 0;
-  height: 2px;
+  height: 14px;
   border-top: 2px solid #1d70a5;
   transform: translateY(-1px);
 }
@@ -900,7 +900,7 @@
 .workspace-ruler-vertical {
   top: 0;
   bottom: 0;
-  width: 2px;
+  width: 14px;
   border-left: 2px solid #1d70a5;
   transform: translateX(-1px);
 }
