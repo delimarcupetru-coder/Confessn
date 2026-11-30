@@ -1018,6 +1018,12 @@ function App() {
   const [horizontalRulerBottom, setHorizontalRulerBottom] = useState(1)
   const [verticalRulerLeft, setVerticalRulerLeft] = useState(0)
   const [verticalRulerRight, setVerticalRulerRight] = useState(1)
+  useEffect(() => {
+    setHorizontalRulerTop(0)
+    setHorizontalRulerBottom(1)
+    setVerticalRulerLeft(0)
+    setVerticalRulerRight(1)
+  }, [standardFrameSizeIndex, frameOrientation, selectedFrameType])
   const fileInputRef = useRef<HTMLInputElement | null>(null)
   const captureRef = useRef<HTMLDivElement | null>(null)
   const saveHandleRef = useRef<ExportSelection | null>(null)
@@ -1825,8 +1831,8 @@ function App() {
     ? frameOrientation === 'horizontal' ? frameWidthInches : frameHeightInches
     : frameOrientation === 'horizontal' ? selectedFrameSize.width : selectedFrameSize.height
   const previewFrameRatio = displayFrameWidthInches / displayFrameHeightInches
-  const horizontalRulerHeight = artHeightInches * (horizontalRulerBottom - horizontalRulerTop)
-  const verticalRulerWidth = artWidthInches * (verticalRulerRight - verticalRulerLeft)
+  const horizontalRulerHeight = displayFrameHeightInches * (horizontalRulerBottom - horizontalRulerTop)
+  const verticalRulerWidth = displayFrameWidthInches * (verticalRulerRight - verticalRulerLeft)
   const previewWidth = Math.min(480, 560 * Math.min(previewFrameRatio, 1))
   const capturePadding = viewportDimensions.width <= 620 ? 8 : 48
   const collapsedStageHeight = Math.min(620, Math.max(0, viewportDimensions.height - 130))
