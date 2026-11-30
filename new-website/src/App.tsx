@@ -1938,6 +1938,9 @@ function App() {
           const ratio = Math.min(1, Math.max(0, (event.clientY - rect.top) / rect.height))
           const nextTop = Math.min(ratio, horizontalRulerBottom - 0.02)
           setHorizontalRulerTop(nextTop)
+          const outwardRatio = Math.abs(nextTop - 0.5)
+          const proportionalAllowance = artHeightInches * outwardRatio
+          setArtHeightInches(Math.max(0.1, artHeightInches - proportionalAllowance * 2))
         }
       }
       if (resizeDrag.kind === 'rulerHorizontalBottom') {
@@ -1947,6 +1950,8 @@ function App() {
           const ratio = Math.min(1, Math.max(0, (event.clientY - rect.top) / rect.height))
           const nextBottom = Math.max(ratio, horizontalRulerTop + 0.02)
           setHorizontalRulerBottom(nextBottom)
+          const outwardRatio = Math.abs(nextBottom - 0.5)
+          setArtHeightInches(Math.max(0.1, artHeightInches + outwardRatio * artHeightInches * 2))
         }
       }
       if (resizeDrag.kind === 'rulerVerticalLeft') {
@@ -1956,6 +1961,8 @@ function App() {
           const ratio = Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width))
           const nextLeft = Math.min(ratio, verticalRulerRight - 0.02)
           setVerticalRulerLeft(nextLeft)
+          const outwardRatio = Math.abs(nextLeft - 0.5)
+          setArtWidthInches(Math.max(0.1, artWidthInches - outwardRatio * artWidthInches * 2))
         }
       }
       if (resizeDrag.kind === 'rulerVerticalRight') {
@@ -1965,6 +1972,8 @@ function App() {
           const ratio = Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width))
           const nextRight = Math.max(ratio, verticalRulerLeft + 0.02)
           setVerticalRulerRight(nextRight)
+          const outwardRatio = Math.abs(nextRight - 0.5)
+          setArtWidthInches(Math.max(0.1, artWidthInches + outwardRatio * artWidthInches * 2))
         }
       }
     }
